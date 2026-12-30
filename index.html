@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Belligerent: No Flag</title>
+<meta name="claude:search" content="Belligerent: No Flag. A hardcore private military company simulator that runs in the browser: real-time squad tactics with pause and planning, plus a campaign of contracts, soldiers, weapons and vehicles. Dark, sober military look, made for a phone held sideways. Tactical strategy game, PMC simulator, squad tactics.">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#0c0d0c">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="No Flag">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" type="image/png" href="icon-192.png">
+<script>
+if ('serviceWorker' in navigator) {
+  const sw = navigator.serviceWorker, had = !!sw.controller; let booting = true;
+  setTimeout(() => { booting = false; }, 4000);
+  sw.addEventListener('controllerchange', () => { if (had && booting) location.reload(); });
+  // an update that was fetched last time takes over now, before the game has started
+  sw.getRegistration().then(r => { if (r && r.waiting) r.waiting.postMessage('go'); });
+  // new files are fetched only once the title stands, so they never slow the start; main.gd reads window.warUpdate
+  const look = () => {
+    if (document.getElementById('boot')) return setTimeout(look, 1000);
+    sw.register('sw.js', { updateViaCache: 'none' }).then(reg => {
+      const seen = w => w && w.addEventListener('statechange', () => { if (w.state === 'installed' && had) window.warUpdate = 'ready'; });
+      seen(reg.installing); reg.addEventListener('updatefound', () => seen(reg.installing));
+      // looked at again whenever the game comes back to the front
+      document.addEventListener('visibilitychange', () => { if (!document.hidden) reg.update().catch(() => {}); });
+    }).catch(() => {});
+  };
+  addEventListener('load', () => setTimeout(look, 2000));
+  navigator.storage?.persist?.().catch(() => {});
+}
+</script>
+<style>
+html,body{margin:0;height:100%;background:#0c0d0c;color:#d8d5c8;overflow:hidden;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;font:16px/1.4 -apple-system,system-ui,"Segoe UI",Roboto,sans-serif}
+#canvas{display:block;position:fixed;inset:0;width:100%;height:100%;outline:none}
+#boot{position:fixed;inset:0;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:14px;background:#0c0d0c;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);text-align:center;z-index:2}
+#boot h1{font-size:clamp(30px,7vw,60px);letter-spacing:0;margin:0;font-weight:800;color:#e9e5d6}
+#boot h2{margin:-14px 0 0;font-size:clamp(15px,2.6vw,24px);letter-spacing:.42em;text-indent:.42em;font-weight:600;color:#b8ab7a}
+#boot #motto{position:absolute;bottom:calc(14px + env(safe-area-inset-bottom));font-size:14px}
+#boot p{margin:0 20px;color:#9b978a}
+#bar{width:min(420px,70vw);height:6px;background:#26271f}
+#fill{height:100%;width:0;background:#b8ab7a}
+#msg{min-height:1.4em}
+#err{color:#e08a6a;white-space:pre-wrap;max-width:80vw;font-size:14px}
+</style>
+
+</head>
+<body>
+<canvas id="canvas" tabindex="0">This game needs a browser with WebGL 2.</canvas>
+<div id="boot"><h1>BELLIGERENT</h1><h2>NO FLAG</h2><div id="bar"><div id="fill"></div></div><p id="msg">Loading</p><p>Hold your phone sideways.</p><p id="motto">Everything has a cost</p><div id="err"></div></div>
+<script>
+// The engine and game data are shipped gzip-compressed and unpacked here, to keep the download small.
+(() => {
+  const real = window.fetch.bind(window), $ = i => document.getElementById(i);
+  const packed = {"index.wasm": {"files": ["index_wasm_0.bin"], "bytes": 10054758}, "index.pck": {"files": ["index_pck_0.bin", "index_pck_1.bin"], "bytes": 25246609}}, got = {};
+  const total = Object.values(packed).reduce((a, p) => a + p.bytes, 0) || 1;
+  const show = () => { const n = Object.values(got).reduce((a, b) => a + b, 0); $('fill').style.width = Math.min(100, 100 * n / total) + '%'; $('msg').textContent = n >= total ? 'Starting (this can take a moment)' : 'Loading ' + (n / 1048576).toFixed(1) + ' of ' + (total / 1048576).toFixed(1) + ' MB'; };
+  window.fetch = async (url, opt) => {
+    const name = String(url && url.url || url).split('?')[0].split('/').pop(), p = packed[name];
+    if (!p) return real(url, opt);
+    const chunks = [];
+    for (const f of p.files) {
+      const r = await real(f);
+      if (!r.ok) throw new Error('Could not download ' + f + ' (' + r.status + ')');
+      const rd = r.body.getReader();
+      for (;;) { const { done, value } = await rd.read(); if (done) break; chunks.push(value); got[name] = (got[name] || 0) + value.length; show(); }
+    }
+    const out = new Blob(chunks).stream().pipeThrough(new DecompressionStream('gzip'));
+    return new Response(out, { headers: { 'Content-Type': name.endsWith('.wasm') ? 'application/wasm' : 'application/octet-stream' } });
+  };
+  window.addEventListener('error', e => { $('err') && ($('err').textContent = e.message); });
+  // Optional private cloud copy of the save, when the page is hosted where window.claude exists.
+  let dbp = null; const db = () => dbp || (dbp = (async () => { try { return await window.claude?.use?.('db') || null; } catch { return null; } })());
+  window.warCloud = {
+    last: '', state: 'idle',
+    save(slot, code) { (async () => { try { const d = await db(); if (!d) { this.state = 'none'; return; } const n = Math.ceil(code.length / 200000); for (let i = 0; i < n; i++) await d.doc('saves/' + slot + '_' + i).set({ c: code.slice(i * 200000, (i + 1) * 200000) }); await d.doc('saves/' + slot).set({ n, at: Date.now() }); this.state = 'saved'; } catch (e) { this.state = 'error'; } })(); },
+    load(slot) { this.last = ''; this.state = 'loading'; (async () => { try { const d = await db(); if (!d) { this.state = 'none'; return; } const s = await d.doc('saves/' + slot).get(); if (!s.exists) { this.state = 'empty'; return; } let t = ''; for (let i = 0; i < s.data().n; i++) t += (await d.doc('saves/' + slot + '_' + i).get()).data().c; this.last = t; this.state = 'loaded'; } catch (e) { this.state = 'error'; } })(); }
+  };
+  window.warInsets = () => { const s = getComputedStyle($('probe')); return [s.paddingLeft, s.paddingTop, s.paddingRight, s.paddingBottom].map(parseFloat).join(','); };
+})();
+</script>
+<div id="probe" style="position:fixed;visibility:hidden;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)"></div>
+<script src="index.js"></script>
+<script>
+const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":true,"fileSizes":{"index.pck":28646780,"index.wasm":39514754},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
+{
+  const fail = e => { console.error(e); document.getElementById('err').textContent = 'The game could not start: ' + (e && e.message || e); };
+  const missing = Engine.getMissingFeatures({ threads: false });
+  if (missing.length) fail(missing.join(', '));
+  else new Engine(GODOT_CONFIG).startGame().then(() => document.getElementById('boot').remove(), fail);
+}
+</script>
+</body>
+</html>
+

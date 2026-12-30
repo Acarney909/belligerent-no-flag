@@ -1,0 +1,19 @@
+Belligerent: No Flag. A free game for private, non-commercial use.
+
+Engine: Godot Engine (MIT), godotengine.org/license
+Font: Barlow, Jeremy Tribby (SIL Open Font License 1.1)
+
+Gun recordings, changed for the game
+  The Free Firearm Sound Library, Ben Jaszczak, Brian Nelson, Kevin Heras, Matthew Nanney, Still North Media (CC0 1.0)
+  Freesound: qubodup, cedarstudios, klangfabrik, ajhartman42295, areniporgen (CC0 / public domain)
+  Collection FSD50K, Fonseca et al. (CC BY 4.0)
+
+Voices are synthetic, changed for the game (shouting, radio, pitch)
+  Kokoro-82M (Apache-2.0)
+  Pocket TTS, Kyutai (CC BY 4.0)
+  Supertonic (MIT)
+  Piper voices: es_MX-ald (Unlicense); ru_RU-denis, ru_RU-dmitri (CC0); ru_RU-irina, ar_JO-kareem, en_GB-alan (see their model cards);
+    ru_RU-ruslan and ar_JO-SA_dii (CC BY-NC-SA 4.0); en_GB-northern_english_male (CC BY-SA 4.0)
+  The clips made with voices under a ShareAlike licence are offered under that same licence.
+
+creativecommons.org/licenses/by/4.0  /by-sa/4.0  /by-nc-sa/4.0
